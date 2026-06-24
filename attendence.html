@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Modern 출석체크 앱</title>
+
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: rgba(255, 255, 255, 0.12);
+      --card-border: rgba(255, 255, 255, 0.2);
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --primary: #8b5cf6;
+      --primary-light: #a78bfa;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --shadow: rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Pretendard", "Segoe UI", Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, #7c3aed 0, transparent 32%),
+        radial-gradient(circle at bottom right, #06b6d4 0, transparent 30%),
+        linear-gradient(135deg, #020617, #111827 55%, #1e1b4b);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 720px;
+      padding: 28px;
+      border-radius: 28px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      box-shadow: 0 24px 80px var(--shadow);
+      animation: fadeUp 0.6s ease;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(24px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    h1 {
+      margin: 10px 0 8px;
+      font-size: clamp(30px, 5vw, 46px);
+      letter-spacing: -1.4px;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .date-card {
+      min-width: 120px;
+      padding: 14px;
+      border-radius: 20px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .date-card strong {
+      display: block;
+      font-size: 24px;
+    }
+
+    .date-card span {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .input-box {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    input {
+      width: 100%;
+      padding: 15px 16px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 16px;
+      outline: none;
+      font-size: 15px;
+      color: var(--text);
+      background: rgba(15, 23, 42, 0.55);
+    }
+
+    input::placeholder {
+      color: #94a3b8;
+    }
+
+    input:focus {
+      border-color: var(--primary-light);
+      box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.18);
+    }
+
+    button {
+      border: none;
+      border-radius: 16px;
+      cursor: pointer;
+      font-weight: 800;
+      transition: transform 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .add-btn {
+      padding: 0 20px;
+      color: white;
+      background: linear-gradient(135deg, #8b5cf6, #06b6d4);
+      box-shadow: 0 12px 30px rgba(139, 92, 246, 0.35);
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .summary-card {
+      padding: 16px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .summary-card span {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .summary-card strong {
+      display: block;
+      margin-top: 6px;
+      font-size: 28px;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .filter-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn,
+    .reset-btn {
+      padding: 10px 13px;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .filter-btn.active {
+      background: white;
+      color: #111827;
+    }
+
+    .student-list {
+      display: grid;
+      gap: 10px;
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .student-item {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      padding: 15px;
+      border-radius: 20px;
+      background: rgba(15, 23, 42, 0.52);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      animation: pop 0.25s ease;
+    }
+
+    @keyframes pop {
+      from {
+        opacity: 0;
+        transform: scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .student-main {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .avatar {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #8b5cf6, #06b6d4);
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .student-name {
+      font-weight: 800;
+      word-break: break-all;
+    }
+
+    .student-time {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .status.present {
+      color: #dcfce7;
+      background: rgba(34, 197, 94, 0.18);
+    }
+
+    .status.absent {
+      color: #fee2e2;
+      background: rgba(239, 68, 68, 0.18);
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .action-btn {
+      padding: 9px 11px;
+      color: white;
+      font-size: 12px;
+    }
+
+    .present-btn {
+      background: var(--success);
+    }
+
+    .absent-btn {
+      background: var(--danger);
+    }
+
+    .delete-btn {
+      background: rgba(148, 163, 184, 0.35);
+    }
+
+    .empty {
+      padding: 32px;
+      text-align: center;
+      color: var(--muted);
+      border-radius: 20px;
+      border: 1px dashed rgba(255, 255, 255, 0.22);
+    }
+
+    .progress-area {
+      margin: 12px 0 20px;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .progress-track {
+      height: 12px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #22c55e, #06b6d4, #8b5cf6);
+      transition: width 0.35s ease;
+    }
+
+    @media (max-width: 600px) {
+      .app {
+        padding: 20px;
+        border-radius: 24px;
+      }
+
+      .header {
+        flex-direction: column;
+      }
+
+      .date-card {
+        width: 100%;
+      }
+
+      .input-box {
+        grid-template-columns: 1fr;
+      }
+
+      .add-btn {
+        padding: 14px;
+      }
+
+      .summary {
+        grid-template-columns: 1fr;
+      }
+
+      .toolbar {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .student-item {
+        grid-template-columns: 1fr;
+      }
+
+      .actions {
+        justify-content: stretch;
+      }
+
+      .action-btn {
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+    <section class="header">
+      <div>
+        <div class="badge">✨ Modern Attendance</div>
+        <h1>출석체크</h1>
+        <p class="subtitle">
+          학생을 추가하고 출석 상태를 관리하세요. 데이터는 브라우저에 자동 저장됩니다.
+        </p>
+      </div>
+
+      <div class="date-card">
+        <strong id="todayDay">24</strong>
+        <span id="todayText">오늘</span>
+      </div>
+    </section>
+
+    <form id="studentForm" class="input-box">
+      <input
+        id="studentName"
+        type="text"
+        placeholder="학생 이름을 입력하세요"
+        autocomplete="off"
+        aria-label="학생 이름"
+      />
+      <button class="add-btn" type="submit">추가하기</button>
+    </form>
+
+    <section class="summary" aria-label="출석 요약">
+      <div class="summary-card">
+        <span>전체</span>
+        <strong id="totalCount">0</strong>
+      </div>
+      <div class="summary-card">
+        <span>출석</span>
+        <strong id="presentCount">0</strong>
+      </div>
+      <div class="summary-card">
+        <span>결석</span>
+        <strong id="absentCount">0</strong>
+      </div>
+    </section>
+
+    <section class="progress-area">
+      <div class="progress-label">
+        <span>출석률</span>
+        <strong id="attendanceRate">0%</strong>
+      </div>
+      <div class="progress-track">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <div class="filter-group">
+        <button class="filter-btn active" type="button" data-filter="all">전체</button>
+        <button class="filter-btn" type="button" data-filter="present">출석</button>
+        <button class="filter-btn" type="button" data-filter="absent">결석</button>
+      </div>
+
+      <button id="resetBtn" class="reset-btn" type="button">초기화</button>
+    </section>
+
+    <ul id="studentList" class="student-list"></ul>
+  </main>
+
+  <script>
+    const studentForm = document.getElementById("studentForm");
+    const studentNameInput = document.getElementById("studentName");
+    const studentList = document.getElementById("studentList");
+
+    const totalCount = document.getElementById("totalCount");
+    const presentCount = document.getElementById("presentCount");
+    const absentCount = document.getElementById("absentCount");
+    const attendanceRate = document.getElementById("attendanceRate");
+    const progressFill = document.getElementById("progressFill");
+
+    const resetBtn = document.getElementById("resetBtn");
+    const filterButtons = document.querySelectorAll(".filter-btn");
+
+    const todayDay = document.getElementById("todayDay");
+    const todayText = document.getElementById("todayText");
+
+    let students = JSON.parse(localStorage.getItem("modernAttendanceStudents")) || [];
+    let currentFilter = "all";
+
+    const today = new Date();
+    todayDay.textContent = today.getDate();
+    todayText.textContent = today.toLocaleDateString("ko-KR", {
+      month: "long",
+      weekday: "short"
+    });
+
+    function saveStudents() {
+      localStorage.setItem("modernAttendanceStudents", JSON.stringify(students));
+    }
+
+    function getCurrentTime() {
+      return new Date().toLocaleTimeString("ko-KR", {
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    function updateSummary() {
+      const total = students.length;
+      const present = students.filter(student => student.status === "present").length;
+      const absent = total - present;
+      const rate = total === 0 ? 0 : Math.round((present / total) * 100);
+
+      totalCount.textContent = total;
+      presentCount.textContent = present;
+      absentCount.textContent = absent;
+      attendanceRate.textContent = rate + "%";
+      progressFill.style.width = rate + "%";
+    }
+
+    function getFilteredStudents() {
+      if (currentFilter === "present") {
+        return students
+          .map((student, index) => ({ ...student, originalIndex: index }))
+          .filter(student => student.status === "present");
+      }
+
+      if (currentFilter === "absent") {
+        return students
+          .map((student, index) => ({ ...student, originalIndex: index }))
+          .filter(student => student.status === "absent");
+      }
+
+      return students.map((student, index) => ({ ...student, originalIndex: index }));
+    }
+
+    function renderStudents() {
+      studentList.innerHTML = "";
+
+      const filteredStudents = getFilteredStudents();
+
+      if (filteredStudents.length === 0) {
+        studentList.innerHTML = `
+          <li class="empty">
+            표시할 학생이 없습니다.<br />
+            이름을 추가하거나 필터를 변경해보세요.
+          </li>
+        `;
+        updateSummary();
+        saveStudents();
+        return;
+      }
+
+      filteredStudents.forEach(student => {
+        const li = document.createElement("li");
+        li.className = "student-item";
+
+        const isPresent = student.status === "present";
+        const firstLetter = student.name.slice(0, 1);
+
+        li.innerHTML = `
+          <div class="student-main">
+            <div class="avatar">${firstLetter}</div>
+            <div>
+              <div class="student-name">${escapeHtml(student.name)}</div>
+              <div class="student-time">
+                ${student.checkedAt ? "마지막 변경: " + student.checkedAt : "아직 체크 전"}
+              </div>
+            </div>
+          </div>
+
+          <div class="actions">
+            <span class="status ${isPresent ? "present" : "absent"}">
+              ${isPresent ? "● 출석" : "● 결석"}
+            </span>
+            <button class="action-btn present-btn" type="button" onclick="markPresent(${student.originalIndex})">
+              출석
+            </button>
+            <button class="action-btn absent-btn" type="button" onclick="markAbsent(${student.originalIndex})">
+              결석
+            </button>
+            <button class="action-btn delete-btn" type="button" onclick="deleteStudent(${student.originalIndex})">
+              삭제
+            </button>
+          </div>
+        `;
+
+        studentList.appendChild(li);
+      });
+
+      updateSummary();
+      saveStudents();
+    }
+
+    function escapeHtml(text) {
+      return text
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    studentForm.addEventListener("submit", function(event) {
+      event.preventDefault();
+
+      const name = studentNameInput.value.trim();
+
+      if (!name) {
+        alert("학생 이름을 입력하세요.");
+        return;
+      }
+
+      const isDuplicate = students.some(
+        student => student.name.toLowerCase() === name.toLowerCase()
+      );
+
+      if (isDuplicate) {
+        alert("이미 등록된 학생입니다.");
+        return;
+      }
+
+      students.push({
+        name,
+        status: "absent",
+        checkedAt: ""
+      });
+
+      studentNameInput.value = "";
+      renderStudents();
+    });
+
+    function markPresent(index) {
+      students[index].status = "present";
+      students[index].checkedAt = getCurrentTime();
+      renderStudents();
+    }
+
+    function markAbsent(index) {
+      students[index].status = "absent";
+      students[index].checkedAt = getCurrentTime();
+      renderStudents();
+    }
+
+    function deleteStudent(index) {
+      if (confirm("이 학생을 삭제하시겠습니까?")) {
+        students.splice(index, 1);
+        renderStudents();
+      }
+    }
+
+    resetBtn.addEventListener("click", function() {
+      if (confirm("모든 출석 데이터를 초기화하시겠습니까?")) {
+        students = [];
+        renderStudents();
+      }
+    });
+
+    filterButtons.forEach(button => {
+      button.addEventListener("click", function() {
+        filterButtons.forEach(btn => btn.classList.remove("active"));
+        this.classList.add("active");
+        currentFilter = this.dataset.filter;
+        renderStudents();
+      });
+    });
+
+    renderStudents();
+  </script>
+</body>
+</html>

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>구글 QR코드 앱</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Pretendard", "Segoe UI", Arial, sans-serif;
+      background:
+        radial-gradient(circle at top left, #4285f4 0, transparent 28%),
+        radial-gradient(circle at bottom right, #34a853 0, transparent 26%),
+        linear-gradient(135deg, #0f172a, #111827);
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 430px;
+      padding: 28px;
+      border-radius: 28px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+      text-align: center;
+      animation: fadeUp 0.55s ease;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(24px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      color: #dbeafe;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 34px;
+      letter-spacing: -1px;
+    }
+
+    .subtitle {
+      margin: 12px 0 24px;
+      color: #cbd5e1;
+      line-height: 1.6;
+      font-size: 15px;
+    }
+
+    .qr-card {
+      background: #ffffff;
+      padding: 22px;
+      border-radius: 24px;
+      display: inline-block;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+      margin-bottom: 20px;
+    }
+
+    #qrcode {
+      width: 220px;
+      height: 220px;
+      display: grid;
+      place-items: center;
+    }
+
+    .url-box {
+      margin: 14px 0 22px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      color: #e2e8f0;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 14px;
+      word-break: break-all;
+    }
+
+    .button-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    button,
+    a.button {
+      border: none;
+      text-decoration: none;
+      padding: 14px 16px;
+      border-radius: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.16s ease, opacity 0.16s ease;
+      font-size: 14px;
+    }
+
+    button:hover,
+    a.button:hover {
+      transform: translateY(-2px);
+      opacity: 0.92;
+    }
+
+    .primary {
+      color: white;
+      background: linear-gradient(135deg, #4285f4, #34a853);
+      box-shadow: 0 12px 28px rgba(66, 133, 244, 0.35);
+    }
+
+    .secondary {
+      color: #111827;
+      background: #ffffff;
+    }
+
+    .hint {
+      margin-top: 18px;
+      color: #94a3b8;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 480px) {
+      .app {
+        padding: 22px;
+      }
+
+      h1 {
+        font-size: 28px;
+      }
+
+      #qrcode {
+        width: 190px;
+        height: 190px;
+      }
+
+      .button-group {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+    <div class="badge">📱 QR Code App</div>
+
+    <h1>Google QR</h1>
+
+    <p class="subtitle">
+      아래 QR코드를 스마트폰 카메라로 스캔하면<br />
+      구글 사이트로 이동합니다.
+    </p>
+
+    <div class="qr-card">
+      <div id="qrcode"></div>
+    </div>
+
+    <div class="url-box" id="urlText">
+      https://www.google.com
+    </div>
+
+    <div class="button-group">
+      <a
+        class="button primary"
+        href="https://www.google.com"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        구글 열기
+      </a>
+
+      <button class="secondary" type="button" onclick="downloadQR()">
+        QR 저장
+      </button>
+    </div>
+
+    <p class="hint">
+      QR 저장 버튼을 누르면 PNG 이미지로 다운로드됩니다.
+    </p>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/gh/davidshimjs/qrcodejs/qrcode.min.js"></script>
+
+  <script>
+    const googleUrl = "https://www.google.com";
+
+    const qr = new QRCode(document.getElementById("qrcode"), {
+      text: googleUrl,
+      width: 220,
+      height: 220,
+      colorDark: "#111827",
+      colorLight: "#ffffff",
+      correctLevel: QRCode.CorrectLevel.H
+    });
+
+    function downloadQR() {
+      const qrCanvas = document.querySelector("#qrcode canvas");
+      const qrImage = document.querySelector("#qrcode img");
+
+      let imageUrl = "";
+
+      if (qrCanvas) {
+        imageUrl = qrCanvas.toDataURL("image/png");
+      } else if (qrImage) {
+        imageUrl = qrImage.src;
+      } else {
+        alert("QR코드를 찾을 수 없습니다.");
+        return;
+      }
+
+      const link = document.createElement("a");
+      link.href = imageUrl;
+      link.download = "google-qr-code.png";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+  </script>
+</body>
+</html>

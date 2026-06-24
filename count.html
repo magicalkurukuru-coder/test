@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>공업용 계산기</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Pretendard", "Segoe UI", Arial, sans-serif;
+      background:
+        radial-gradient(circle at top left, #f97316 0, transparent 28%),
+        radial-gradient(circle at bottom right, #0ea5e9 0, transparent 30%),
+        linear-gradient(135deg, #020617, #111827);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      color: #f8fafc;
+    }
+
+    .calculator {
+      width: 100%;
+      max-width: 520px;
+      padding: 22px;
+      border-radius: 28px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.42);
+      backdrop-filter: blur(18px);
+    }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      letter-spacing: -0.5px;
+    }
+
+    .mode {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(249, 115, 22, 0.18);
+      color: #fed7aa;
+      font-size: 13px;
+      font-weight: 800;
+      border: 1px solid rgba(249, 115, 22, 0.3);
+    }
+
+    .display {
+      width: 100%;
+      min-height: 132px;
+      padding: 18px;
+      border-radius: 22px;
+      background: #020617;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      margin-bottom: 14px;
+      text-align: right;
+      overflow: hidden;
+    }
+
+    .expression {
+      min-height: 32px;
+      color: #94a3b8;
+      font-size: 20px;
+      word-break: break-all;
+    }
+
+    .result {
+      margin-top: 10px;
+      font-size: clamp(34px, 8vw, 50px);
+      font-weight: 900;
+      word-break: break-all;
+    }
+
+    .helper {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      color: #94a3b8;
+      font-size: 12px;
+      margin: 0 4px 14px;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 9px;
+    }
+
+    button {
+      height: 58px;
+      border: none;
+      border-radius: 16px;
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.11);
+      cursor: pointer;
+      font-weight: 900;
+      font-size: 16px;
+      transition: transform 0.12s ease, background 0.12s ease, opacity 0.12s ease;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    .number {
+      background: rgba(255, 255, 255, 0.16);
+      font-size: 19px;
+    }
+
+    .operator {
+      background: rgba(14, 165, 233, 0.32);
+    }
+
+    .function {
+      background: rgba(249, 115, 22, 0.28);
+      color: #fed7aa;
+    }
+
+    .danger {
+      background: rgba(239, 68, 68, 0.45);
+    }
+
+    .equal {
+      background: linear-gradient(135deg, #f97316, #0ea5e9);
+      box-shadow: 0 12px 26px rgba(14, 165, 233, 0.25);
+    }
+
+    .memory {
+      background: rgba(168, 85, 247, 0.28);
+      color: #e9d5ff;
+    }
+
+    .wide {
+      grid-column: span 2;
+    }
+
+    .history {
+      margin-top: 14px;
+      max-height: 120px;
+      overflow-y: auto;
+      padding: 12px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #cbd5e1;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .history strong {
+      color: #f8fafc;
+    }
+
+    @media (max-width: 520px) {
+      .calculator {
+        padding: 16px;
+      }
+
+      .buttons {
+        gap: 7px;
+      }
+
+      button {
+        height: 52px;
+        border-radius: 14px;
+        font-size: 14px;
+      }
+
+      .number {
+        font-size: 17px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="calculator">
+    <div class="top">
+      <h1>공업용 계산기</h1>
+      <div class="mode" id="angleModeText">DEG 모드</div>
+    </div>
+
+    <section class="display">
+      <div id="expression" class="expression">0</div>
+      <div id="result" class="result">0</div>
+    </section>
+
+    <div class="helper">
+      <span>지원: sin, cos, tan, log, ln, √, x², xʸ, π, e, 메모리</span>
+      <span id="memoryText">M: 0</span>
+    </div>
+
+    <section class="buttons">
+      <button class="danger" onclick="clearAll()">AC</button>
+      <button onclick="deleteLast()">⌫</button>
+      <button class="function" onclick="toggleAngleMode()">DEG/RAD</button>
+      <button class="function" onclick="insertConstant('Math.PI', 'π')">π</button>
+      <button class="function" onclick="insertConstant('Math.E', 'e')">e</button>
+
+      <button class="memory" onclick="memoryClear()">MC</button>
+      <button class="memory" onclick="memoryRecall()">MR</button>
+      <button class="memory" onclick="memoryAdd()">M+</button>
+      <button class="memory" onclick="memorySubtract()">M-</button>
+      <button class="operator" onclick="appendOperator('/')">÷</button>
+
+      <button class="function" onclick="appendFunction('sin')">sin</button>
+      <button class="function" onclick="appendFunction('cos')">cos</button>
+      <button class="function" onclick="appendFunction('tan')">tan</button>
+      <button class="function" onclick="appendFunction('sqrt')">√</button>
+      <button class="operator" onclick="appendOperator('*')">×</button>
+
+      <button class="function" onclick="appendFunction('asin')">sin⁻¹</button>
+      <button class="function" onclick="appendFunction('acos')">cos⁻¹</button>
+      <button class="function" onclick="appendFunction('atan')">tan⁻¹</button>
+      <button class="function" onclick="appendFunction('log')">log</button>
+      <button class="operator" onclick="appendOperator('-')">−</button>
+
+      <button class="function" onclick="appendFunction('ln')">ln</button>
+      <button class="function" onclick="appendPower('2')">x²</button>
+      <button class="function" onclick="appendPower('3')">x³</button>
+      <button class="function" onclick="appendOperator('**')">xʸ</button>
+      <button class="operator" onclick="appendOperator('+')">+</button>
+
+      <button onclick="appendInput('(')">(</button>
+      <button onclick="appendInput(')')">)</button>
+      <button onclick="appendPercent()">%</button>
+      <button onclick="appendInput('.')">.</button>
+      <button class="equal" onclick="calculate()">=</button>
+
+      <button class="number" onclick="appendInput('7')">7</button>
+      <button class="number" onclick="appendInput('8')">8</button>
+      <button class="number" onclick="appendInput('9')">9</button>
+      <button class="function" onclick="toggleSign()">±</button>
+      <button class="function" onclick="appendFunction('abs')">abs</button>
+
+      <button class="number" onclick="appendInput('4')">4</button>
+      <button class="number" onclick="appendInput('5')">5</button>
+      <button class="number" onclick="appendInput('6')">6</button>
+      <button class="function" onclick="appendFunction('floor')">floor</button>
+      <button class="function" onclick="appendFunction('ceil')">ceil</button>
+
+      <button class="number" onclick="appendInput('1')">1</button>
+      <button class="number" onclick="appendInput('2')">2</button>
+      <button class="number" onclick="appendInput('3')">3</button>
+      <button class="function" onclick="appendFunction('round')">round</button>
+      <button class="function" onclick="appendFactorial()">n!</button>
+
+      <button class="number wide" onclick="appendInput('0')">0</button>
+      <button class="function" onclick="appendInput('00')">00</button>
+      <button class="function" onclick="appendOperator('%')">mod</button>
+      <button class="equal" onclick="calculate()">계산</button>
+    </section>
+
+    <div class="history" id="history">
+      <strong>기록</strong><br />
+      아직 계산 기록이 없습니다.
+    </div>
+  </main>
+
+  <script>
+    const expressionEl = document.getElementById("expression");
+    const resultEl = document.getElementById("result");
+    const historyEl = document.getElementById("history");
+    const angleModeText = document.getElementById("angleModeText");
+    const memoryText = document.getElementById("memoryText");
+
+    let expression = "";
+    let displayExpression = "";
+    let angleMode = "DEG";
+    let memory = 0;
+    let historyList = [];
+
+    function updateDisplay() {
+      expressionEl.textContent = displayExpression || "0";
+      memoryText.textContent = "M: " + formatNumber(memory);
+    }
+
+    function appendInput(value) {
+      expression += value;
+      displayExpression += value;
+      updateDisplay();
+    }
+
+    function appendOperator(op) {
+      expression += op;
+      displayExpression += getOperatorSymbol(op);
+      updateDisplay();
+    }
+
+    function insertConstant(value, label) {
+      expression += value;
+      displayExpression += label;
+      updateDisplay();
+    }
+
+    function appendFunction(func) {
+      const map = {
+        sin: "sin(",
+        cos: "cos(",
+        tan: "tan(",
+        asin: "asin(",
+        acos: "acos(",
+        atan: "atan(",
+        sqrt: "Math.sqrt(",
+        log: "Math.log10(",
+        ln: "Math.log(",
+        abs: "Math.abs(",
+        floor: "Math.floor(",
+        ceil: "Math.ceil(",
+        round: "Math.round("
+      };
+
+      const displayMap = {
+        sin: "sin(",
+        cos: "cos(",
+        tan: "tan(",
+        asin: "sin⁻¹(",
+        acos: "cos⁻¹(",
+        atan: "tan⁻¹(",
+        sqrt: "√(",
+        log: "log(",
+        ln: "ln(",
+        abs: "abs(",
+        floor: "floor(",
+        ceil: "ceil(",
+        round: "round("
+      };
+
+      expression += map[func];
+      displayExpression += displayMap[func];
+      updateDisplay();
+    }
+
+    function appendPower(power) {
+      expression += "**" + power;
+      displayExpression += power === "2" ? "²" : "³";
+      updateDisplay();
+    }
+
+    function appendPercent() {
+      expression += "/100";
+      displayExpression += "%";
+      updateDisplay();
+    }
+
+    function appendFactorial() {
+      expression += "!";
+      displayExpression += "!";
+      updateDisplay();
+    }
+
+    function toggleSign() {
+      if (!expression) return;
+
+      expression = "-(" + expression + ")";
+      displayExpression = "-(" + displayExpression + ")";
+      updateDisplay();
+    }
+
+    function clearAll() {
+      expression = "";
+      displayExpression = "";
+      resultEl.textContent = "0";
+      updateDisplay();
+    }
+
+    function deleteLast() {
+      expression = expression.slice(0, -1);
+      displayExpression = displayExpression.slice(0, -1);
+      updateDisplay();
+    }
+
+    function toggleAngleMode() {
+      angleMode = angleMode === "DEG" ? "RAD" : "DEG";
+      angleModeText.textContent = angleMode + " 모드";
+    }
+
+    function calculate() {
+      if (!expression) return;
+
+      try {
+        let preparedExpression = prepareExpression(expression);
+        let result = Function('"use strict"; return (' + preparedExpression + ')')();
+
+        if (!Number.isFinite(result)) {
+          throw new Error("계산할 수 없는 값입니다.");
+        }
+
+        result = roundResult(result);
+        resultEl.textContent = formatNumber(result);
+
+        addHistory(displayExpression, result);
+
+        expression = String(result);
+        displayExpression = String(result);
+        updateDisplay();
+      } catch (error) {
+        resultEl.textContent = "Error";
+      }
+    }
+
+    function prepareExpression(exp) {
+      let prepared = exp;
+
+      prepared = replaceFactorials(prepared);
+
+      prepared = prepared.replaceAll("sin(", "calcSin(");
+      prepared = prepared.replaceAll("cos(", "calcCos(");
+      prepared = prepared.replaceAll("tan(", "calcTan(");
+      prepared = prepared.replaceAll("asin(", "calcAsin(");
+      prepared = prepared.replaceAll("acos(", "calcAcos(");
+      prepared = prepared.replaceAll("atan(", "calcAtan(");
+
+      return prepared;
+    }
+
+    function replaceFactorials(exp) {
+      return exp.replace(/(\d+(\.\d+)?|\([^()]+\))!/g, function(match, numberPart) {
+        return "factorial(" + numberPart + ")";
+      });
+    }
+
+    function calcSin(value) {
+      return Math.sin(angleMode === "DEG" ? toRadians(value) : value);
+    }
+
+    function calcCos(value) {
+      return Math.cos(angleMode === "DEG" ? toRadians(value) : value);
+    }
+
+    function calcTan(value) {
+      return Math.tan(angleMode === "DEG" ? toRadians(value) : value);
+    }
+
+    function calcAsin(value) {
+      const result = Math.asin(value);
+      return angleMode === "DEG" ? toDegrees(result) : result;
+    }
+
+    function calcAcos(value) {
+      const result = Math.acos(value);
+      return angleMode === "DEG" ? toDegrees(result) : result;
+    }
+
+    function calcAtan(value) {
+      const result = Math.atan(value);
+      return angleMode === "DEG" ? toDegrees(result) : result;
+    }
+
+    function toRadians(degrees) {
+      return degrees * Math.PI / 180;
+    }
+
+    function toDegrees(radians) {
+      return radians * 180 / Math.PI;
+    }
+
+    function factorial(n) {
+      if (n < 0 || !Number.isInteger(n)) {
+        throw new Error("팩토리얼은 0 이상의 정수만 가능합니다.");
+      }
+
+      if (n > 170) {
+        throw new Error("값이 너무 큽니다.");
+      }
+
+      let result = 1;
+
+      for (let i = 2; i <= n; i++) {
+        result *= i;
+      }
+
+      return result;
+    }
+
+    function memoryClear() {
+      memory = 0;
+      updateDisplay();
+    }
+
+    function memoryRecall() {
+      expression += String(memory);
+      displayExpression += String(memory);
+      updateDisplay();
+    }
+
+    function memoryAdd() {
+      const current = Number(resultEl.textContent.replaceAll(",", ""));
+      if (!Number.isNaN(current)) {
+        memory += current;
+      }
+      updateDisplay();
+    }
+
+    function memorySubtract() {
+      const current = Number(resultEl.textContent.replaceAll(",", ""));
+      if (!Number.isNaN(current)) {
+        memory -= current;
+      }
+      updateDisplay();
+    }
+
+    function addHistory(formula, result) {
+      historyList.unshift(`${formula} = ${formatNumber(result)}`);
+
+      if (historyList.length > 5) {
+        historyList.pop();
+      }
+
+      historyEl.innerHTML =
+        "<strong>기록</strong><br />" +
+        historyList.map(item => `<div>${item}</div>`).join("");
+    }
+
+    function formatNumber(value) {
+      const number = Number(value);
+
+      if (Number.isNaN(number)) return value;
+
+      return new Intl.NumberFormat("ko-KR", {
+        maximumFractionDigits: 10
+      }).format(number);
+    }
+
+    function roundResult(number) {
+      return Math.round((number + Number.EPSILON) * 10000000000) / 10000000000;
+    }
+
+    function getOperatorSymbol(op) {
+      if (op === "+") return "+";
+      if (op === "-") return "−";
+      if (op === "*") return "×";
+      if (op === "/") return "÷";
+      if (op === "**") return "^";
+      if (op === "%") return " mod ";
+      return op;
+    }
+
+    document.addEventListener("keydown", function(event) {
+      const key = event.key;
+
+      if (!Number.isNaN(Number(key)) && key !== " ") {
+        appendInput(key);
+      }
+
+      if (key === ".") appendInput(".");
+      if (key === "+") appendOperator("+");
+      if (key === "-") appendOperator("-");
+      if (key === "*") appendOperator("*");
+      if (key === "/") appendOperator("/");
+
+      if (key === "Enter" || key === "=") {
+        event.preventDefault();
+        calculate();
+      }
+
+      if (key === "Backspace") deleteLast();
+      if (key === "Escape") clearAll();
+      if (key === "(") appendInput("(");
+      if (key === ")") appendInput(")");
+    });
+
+    updateDisplay();
+  </script>
+</body>
+</html>
